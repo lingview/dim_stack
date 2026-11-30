@@ -1,6 +1,6 @@
 package xyz.lingview.dimstack.config;
 
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import xyz.lingview.dimstack.interceptor.ThemeResourceFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -88,7 +88,7 @@ public class WebConfig implements WebMvcConfigurer {
 
 
     @Bean
-    public RestTemplate restTemplate() {
-        return new RestTemplate();
+    public RestClient restClient(RestClient.Builder builder) {
+        return builder.build();
     }
 }

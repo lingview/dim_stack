@@ -113,7 +113,7 @@ public class LlmConfigController {
             if (choices != null && choices.isArray() && choices.size() > 0) {
                 JsonNode message = choices.get(0).get("message");
                 if (message != null && message.get("content") != null) {
-                    String content = message.get("content").asText();
+                    String content = message.get("content").asString();
                     String preview = content.length() > 100 ? content.substring(0, 100) + "..." : content;
                     log.info("LLM连接测试成功，响应预览: {}", preview);
                     return ApiResponse.success("连接成功", "连接成功："+preview);

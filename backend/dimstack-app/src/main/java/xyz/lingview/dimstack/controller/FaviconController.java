@@ -7,7 +7,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import xyz.lingview.dimstack.service.SiteConfigService;
 
 import java.io.ByteArrayOutputStream;
@@ -20,7 +20,7 @@ import net.coobird.thumbnailator.Thumbnails;
 @RestController
 public class FaviconController {
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestClient restClient = RestClient.create();
 
     @Autowired
     private SiteConfigService siteConfigService;
@@ -64,16 +64,12 @@ public class FaviconController {
         }
 
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.set(HttpHeaders.USER_AGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-
-            ResponseEntity<byte[]> response = restTemplate.exchange(
-                    uri,
-                    HttpMethod.GET,
-                    entity,
-                    byte[].class
-            );
+            ResponseEntity<byte[]> response = restClient.get()
+                    .uri(uri)
+                    .header(HttpHeaders.USER_AGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                    .exchange((req, clientResponse) -> ResponseEntity
+                            .status(clientResponse.getStatusCode())
+                            .body(clientResponse.bodyTo(byte[].class)));
 
             if (!response.getStatusCode().is2xxSuccessful()) {
                 log.warn("获取图标失败，HTTP {}: {}", response.getStatusCode(), targetUrl);

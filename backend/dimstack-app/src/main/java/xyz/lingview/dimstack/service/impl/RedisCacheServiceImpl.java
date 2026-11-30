@@ -5,6 +5,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import xyz.lingview.dimstack.service.CacheService;
 
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -37,7 +38,7 @@ public class RedisCacheServiceImpl implements CacheService {
     @Override
     public void set(String key, Object value, long timeout, TimeUnit unit) {
         if (redisAvailable) {
-            redisTemplate.opsForValue().set(key, value, timeout, unit);
+            redisTemplate.opsForValue().set(key, value, Duration.of(timeout, unit.toChronoUnit()));
         }
     }
 

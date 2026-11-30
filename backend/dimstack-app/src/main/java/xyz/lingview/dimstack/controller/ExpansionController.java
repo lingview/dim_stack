@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import xyz.lingview.dimstack.annotation.RequiresPermission;
 import xyz.lingview.dimstack.common.ApiResponse;
 import xyz.lingview.dimstack.config.ThemeProperties;
@@ -48,7 +48,7 @@ public class ExpansionController {
     private SiteConfigService siteConfigService;
 
     @Autowired
-    private RestTemplate restTemplate;
+    private RestClient restClient;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -76,7 +76,7 @@ public class ExpansionController {
             }
 
             // 从扩展服务器获取主题列表
-            String themesJson = restTemplate.getForObject(expansionServer, String.class);
+            String themesJson = restClient.get().uri(expansionServer).retrieve().body(String.class);
 
             if (themesJson != null) {
                 ThemeListResponseDTO responseDTO = new ThemeListResponseDTO();
@@ -126,7 +126,7 @@ public class ExpansionController {
             }
 
             // 从扩展服务器获取主题列表
-            String themesJson = restTemplate.getForObject(expansionServer, String.class);
+            String themesJson = restClient.get().uri(expansionServer).retrieve().body(String.class);
             if (themesJson == null) {
                 return ApiResponse.error(500, "无法从扩展服务器获取主题列表");
             }
