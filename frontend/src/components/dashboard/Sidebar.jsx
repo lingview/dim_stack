@@ -190,7 +190,7 @@ export default function Sidebar({ activeTab, onTabChange, isOpen, onToggle, onCl
                     </svg>
                 </button>
 
-                <div className="h-16 px-4 flex items-center border-b border-gray-200 sidebar-header-border">
+                <div className="h-16 box-content px-4 flex items-center border-b border-gray-200 sidebar-header-border">
                     <div className="flex items-center justify-between w-full">
                         <div className="flex items-center space-x-3">
                             <div

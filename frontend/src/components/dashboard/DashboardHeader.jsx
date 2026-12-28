@@ -22,7 +22,7 @@ export default function DashboardHeader({ onToggleSidebar, sidebarOpen, username
 
     return (
         <header
-            className="bg-white shadow-sm border-b border-gray-200"
+            className="bg-white border-b border-gray-200"
             style={{
                 opacity: isVisible ? 1 : 0,
                 transition: 'opacity 200ms ease-in-out'
