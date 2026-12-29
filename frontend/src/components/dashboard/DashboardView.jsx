@@ -4,6 +4,18 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from "../../utils/axios.jsx";
 import { ExtensionSlot } from '../ExtensionSlot.jsx';
 
+const NOTIFICATION_TABS = [
+    { key: 'all', label: '全部' },
+    { key: 'unread', label: '未读' },
+    { key: 'read', label: '已读' },
+];
+
+const NOTIFICATION_EMPTY_COPY = {
+    all: { title: '暂无通知', desc: '有新的系统消息或评论提醒时会出现在这里' },
+    unread: { title: '暂无未读通知', desc: '所有通知都已处理完' },
+    read: { title: '暂无已读通知', desc: '读过的通知会归档在这里' },
+};
+
 export default function DashboardView({ stats, quickActions }) {
     const navigate = useNavigate();
     const [notifications, setNotifications] = useState([]);
@@ -12,7 +24,8 @@ export default function DashboardView({ stats, quickActions }) {
     const [pageNum, setPageNum] = useState(1);
     const [pageSize] = useState(10);
     const [hasMore, setHasMore] = useState(true);
-    const [activeTab, setActiveTab] = useState('all');
+    const [activeTab, setActiveTab] = useState('unread');
+    const [counts, setCounts] = useState({ all: null, unread: null, read: null });
     const observerTarget = useRef(null);
 
     const getSystematicNotifications = async (pageNum, pageSize, tab = 'all') => {
@@ -65,6 +78,19 @@ export default function DashboardView({ stats, quickActions }) {
 
                 const totalPages = response.data.total_pages || 0;
                 setHasMore(page < totalPages);
+
+                if (!isLoadMore) {
+                    const total = response.data.total ?? 0;
+                    setCounts(prev => {
+                        const next = { ...prev, [activeTab]: total };
+                        if (activeTab === 'all') {
+                            next.all = total;
+                        } else if (next.unread != null && next.read != null) {
+                            next.all = next.unread + next.read;
+                        }
+                        return next;
+                    });
+                }
             }
         } catch (error) {
             console.error('加载通知失败:', error);
@@ -76,6 +102,30 @@ export default function DashboardView({ stats, quickActions }) {
 
     useEffect(() => {
         loadNotifications(1, false);
+    }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+        const fetchCounts = async () => {
+            try {
+                const [unreadRes, readRes] = await Promise.all([
+                    getSystematicNotifications(1, 1, 'unread'),
+                    getSystematicNotifications(1, 1, 'read'),
+                ]);
+                if (cancelled) return;
+                if (unreadRes?.code === 200 && readRes?.code === 200) {
+                    const unread = unreadRes.data?.total ?? 0;
+                    const read = readRes.data?.total ?? 0;
+                    setCounts({ all: unread + read, unread, read });
+                }
+            } catch (error) {
+                console.warn('加载通知计数失败:', error);
+            }
+        };
+        fetchCounts();
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     useEffect(() => {
@@ -116,6 +166,11 @@ export default function DashboardView({ stats, quickActions }) {
                         notif.id === id ? { ...notif, read: true } : notif
                     )
                 );
+                setCounts(prev => ({
+                    ...prev,
+                    unread: prev.unread != null ? Math.max(0, prev.unread - 1) : prev.unread,
+                    read: prev.read != null ? prev.read + 1 : prev.read,
+                }));
             } else {
                 console.error('标记已读失败:', response.message);
             }
@@ -128,7 +183,18 @@ export default function DashboardView({ stats, quickActions }) {
         try {
             const response = await deleteNotification(id);
             if (response.code === 200) {
+                const target = notifications.find(notif => notif.id === id);
                 setNotifications(prev => prev.filter(notif => notif.id !== id));
+                setCounts(prev => {
+                    const next = { ...prev };
+                    if (next.all != null) next.all = Math.max(0, next.all - 1);
+                    if (target && !target.read) {
+                        if (next.unread != null) next.unread = Math.max(0, next.unread - 1);
+                    } else if (target && target.read) {
+                        if (next.read != null) next.read = Math.max(0, next.read - 1);
+                    }
+                    return next;
+                });
             } else {
                 console.error('删除通知失败:', response.message);
             }
@@ -146,6 +212,8 @@ export default function DashboardView({ stats, quickActions }) {
             navigate(link);
         }
     };
+
+    const emptyCopy = NOTIFICATION_EMPTY_COPY[activeTab] || NOTIFICATION_EMPTY_COPY.all;
 
     return (
         <div className="space-y-6">
@@ -201,105 +269,108 @@ export default function DashboardView({ stats, quickActions }) {
 
             {/* 通知 */}
             <div className="notification-container bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between mb-3">
                     <h2 className="notification-title text-lg font-semibold text-gray-900">通知</h2>
 
-                    <div className="flex gap-2">
-                        <button
-                            onClick={() => setActiveTab('all')}
-                            className={`px-3 py-1 text-sm rounded transition-colors duration-200 ${
-                                activeTab === 'all'
-                                    ? 'notification-tab-active bg-blue-500 text-white'
-                                    : 'notification-tab bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
-                        >
-                            全部
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('unread')}
-                            className={`px-3 py-1 text-sm rounded transition-colors duration-200 ${
-                                activeTab === 'unread'
-                                    ? 'notification-tab-active bg-blue-500 text-white'
-                                    : 'notification-tab bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
-                        >
-                            未读
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('read')}
-                            className={`px-3 py-1 text-sm rounded transition-colors duration-200 ${
-                                activeTab === 'read'
-                                    ? 'notification-tab-active bg-blue-500 text-white'
-                                    : 'notification-tab bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
-                        >
-                            已读
-                        </button>
+                    <div className="flex items-center gap-5">
+                        {NOTIFICATION_TABS.map(tab => (
+                            <button
+                                key={tab.key}
+                                onClick={() => setActiveTab(tab.key)}
+                                className={`notification-tab ${activeTab === tab.key ? 'notification-tab-active' : ''}`}
+                            >
+                                {tab.label}
+                                {counts[tab.key] != null && (
+                                    <span className="notification-tab-count">{counts[tab.key]}</span>
+                                )}
+                            </button>
+                        ))}
                     </div>
                 </div>
 
                 {loading ? (
-                    <div className="text-center text-gray-500 py-8">加载中...</div>
+                    <div className="notification-list">
+                        {[0, 1, 2].map(i => (
+                            <div key={i} className="flex items-start gap-3 px-2 py-3.5">
+                                <div className="flex w-2 justify-center pt-1.5 shrink-0">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-gray-200 animate-pulse" />
+                                </div>
+                                <div className="flex-1 space-y-2">
+                                    <div className="h-3.5 w-24 rounded bg-gray-200 animate-pulse" />
+                                    <div className="h-3 w-3/4 rounded bg-gray-200 animate-pulse" />
+                                    <div className="h-2.5 w-28 rounded bg-gray-200 animate-pulse" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 ) : notifications.length === 0 ? (
-                    <div className="text-center text-gray-500 py-8">暂无通知</div>
+                    <div className="flex flex-col items-center text-center py-8">
+                        <div className="notification-empty-icon w-11 h-11 rounded-full flex items-center justify-center mb-3">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                            </svg>
+                        </div>
+                        <p className="text-sm font-medium text-gray-700">{emptyCopy.title}</p>
+                        <p className="text-xs text-gray-400 mt-1 mb-3.5">{emptyCopy.desc}</p>
+                        <button
+                            onClick={() => {
+                                setPageNum(1);
+                                loadNotifications(1, false);
+                            }}
+                            className="px-3.5 py-1.5 text-[13px] rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors duration-150"
+                        >
+                            刷新
+                        </button>
+                    </div>
                 ) : (
-                    <div className="h-96 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
-                        <div className="space-y-3">
+                    <>
+                        <div className="notification-list">
                             {notifications.map((notification) => (
                                 <div
                                     key={notification.id}
-                                    className={`notification-item border border-gray-200 rounded-lg p-4 transition-colors duration-200 ${
-                                        notification.read
-                                            ? 'notification-item-read bg-white hover:bg-gray-50'
-                                            : 'notification-item-unread bg-blue-50 hover:bg-blue-100'
+                                    className={`notification-item group flex items-start gap-3 rounded-md px-2 py-3.5 transition-colors duration-200 ${
+                                        notification.read ? 'notification-item-read' : 'notification-item-unread'
                                     }`}
                                 >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="flex-1 min-w-0">
-                                            <h4 className="notification-item-title font-medium text-gray-900 text-sm">
-                                                {notification.title}
-                                            </h4>
-                                            <p className="notification-item-content text-sm text-gray-500 mt-1">
-                                                {notification.content}
-                                            </p>
-                                            <div className="flex items-center gap-3 mt-2">
-                                                <time className="notification-time text-xs text-gray-400">
-                                                    {notification.time}
-                                                </time>
+                                    <div className="flex w-2 justify-center pt-1.5 shrink-0">
+                                        <span className="notification-dot" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h4 className="notification-item-title">{notification.title}</h4>
+                                        <p className="notification-item-content">{notification.content}</p>
+                                        <div className="mt-1.5 flex items-center gap-2.5">
+                                            <time className="notification-time">{notification.time}</time>
+                                            <span className="notification-sep" aria-hidden="true"></span>
+                                            <span className="notification-actions inline-flex items-center gap-2.5 opacity-0 max-md:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
                                                 {!notification.read && (
                                                     <button
                                                         onClick={() => handleMarkAsRead(notification.id)}
-                                                        className="notification-btn-read text-xs text-blue-600 hover:text-blue-800 transition-colors duration-200"
+                                                        className="notification-btn-read"
                                                     >
                                                         标为已读
                                                     </button>
                                                 )}
                                                 <button
                                                     onClick={() => handleDeleteNotification(notification.id)}
-                                                    className="notification-btn-delete text-xs text-red-600 hover:text-red-800 transition-colors duration-200"
+                                                    className="notification-btn-delete"
                                                 >
                                                     删除
                                                 </button>
-                                            </div>
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
                             ))}
-
-                            <div ref={observerTarget} className="py-4">
-                                {loadingMore && (
-                                    <div className="text-center text-gray-500 text-sm">
-                                        加载更多...
-                                    </div>
-                                )}
-                                {!hasMore && notifications.length > 0 && (
-                                    <div className="text-center text-gray-400 text-sm">
-                                        没有更多通知了
-                                    </div>
-                                )}
-                            </div>
                         </div>
-                    </div>
+
+                        <div ref={observerTarget} className="notification-footer text-center text-xs text-gray-400 pt-3.5 pb-1 mt-1.5">
+                            {loadingMore && <span>加载更多...</span>}
+                            {!hasMore && notifications.length > 0 && (
+                                <span className="notification-no-more">没有更多通知了</span>
+                            )}
+                        </div>
+                    </>
                 )}
             </div>
         </div>

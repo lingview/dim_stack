@@ -774,6 +774,133 @@
 }
 
 
+/* 通知区块 */
+.notification-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0 8px;
+  font-size: 14px;
+  color: #6b7280;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+
+.notification-tab:hover {
+  color: #111827;
+}
+
+.notification-tab-active {
+  color: #2563eb;
+  font-weight: 500;
+  border-bottom-color: #2563eb;
+}
+
+.notification-tab-active:hover {
+  color: #1d4ed8;
+}
+
+.notification-tab-count {
+  font-size: 12px;
+  color: #9ca3af;
+  font-variant-numeric: tabular-nums;
+}
+
+.notification-tab-active .notification-tab-count {
+  color: #60a5fa;
+}
+
+.notification-item + .notification-item {
+  border-top: 1px solid #f3f4f6;
+}
+
+.notification-item:hover {
+  background-color: #f9fafb;
+}
+
+.notification-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: transparent;
+}
+
+.notification-item-unread .notification-dot {
+  background-color: #3b82f6;
+}
+
+.notification-item-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #111827;
+}
+
+.notification-item-read .notification-item-title {
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.notification-item-content {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #6b7280;
+}
+
+.notification-time {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.notification-sep {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background-color: #d1d5db;
+}
+
+.notification-btn-read,
+.notification-btn-delete {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color .15s;
+}
+
+.notification-btn-read {
+  color: #2563eb;
+}
+
+.notification-btn-read:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.notification-btn-delete {
+  color: #9ca3af;
+}
+
+.notification-btn-delete:hover {
+  color: #dc2626;
+}
+
+.notification-footer {
+  border-top: 1px solid #f3f4f6;
+}
+
+.notification-empty-icon {
+  background-color: #f3f4f6;
+  color: #9ca3af;
+}
+
+/* 通知区块 · 暗色 */
 .dark .notification-container {
   background-color: #1f2937;
   border-color: #374151;
@@ -784,58 +911,60 @@
 }
 
 .dark .notification-tab {
-  background-color: #374151;
-  color: #d1d5db;
-}
-
-.dark .notification-tab:hover {
-  background-color: #4b5563;
-}
-
-.dark .notification-tab-active {
-  background-color: #3b82f6;
-  color: white;
-}
-
-.dark .notification-tab-active:hover {
-  background-color: #2563eb;
-}
-
-.dark .notification-loading,
-.dark .notification-empty {
   color: #9ca3af;
 }
 
-.dark .notification-item {
-  border-color: #374151;
-}
-
-.dark .notification-item-read {
-  background-color: #1f2937;
-}
-
-.dark .notification-item-read:hover {
-  background-color: #374151;
-}
-
-.dark .notification-item-unread {
-  background-color: #1e3a5f;
-}
-
-.dark .notification-item-unread:hover {
-  background-color: #2d4a6f;
-}
-
-.dark .notification-item-title {
+.dark .notification-tab:hover {
   color: #f9fafb;
 }
 
-.dark .notification-item-content {
+.dark .notification-tab-active {
+  color: #60a5fa;
+  border-bottom-color: #60a5fa;
+}
+
+.dark .notification-tab-active:hover {
+  color: #93c5fd;
+}
+
+.dark .notification-tab-count {
+  color: #6b7280;
+}
+
+.dark .notification-tab-active .notification-tab-count {
+  color: #93c5fd;
+}
+
+.dark .notification-item + .notification-item {
+  border-top-color: #374151;
+}
+
+.dark .notification-item:hover {
+  background-color: #374151;
+}
+
+.dark .notification-item-unread .notification-dot {
+  background-color: #60a5fa;
+}
+
+.dark .notification-item-unread .notification-item-title {
+  color: #f9fafb;
+}
+
+.dark .notification-item-read .notification-item-title {
   color: #d1d5db;
+}
+
+.dark .notification-item-content {
+  color: #9ca3af;
 }
 
 .dark .notification-time {
   color: #6b7280;
+}
+
+.dark .notification-sep {
+  background-color: #4b5563;
 }
 
 .dark .notification-btn-read {
@@ -847,19 +976,24 @@
 }
 
 .dark .notification-btn-delete {
-  color: #f87171;
+  color: #9ca3af;
 }
 
 .dark .notification-btn-delete:hover {
-  color: #fca5a5;
+  color: #f87171;
 }
 
-.dark .notification-loading-more {
-  color: #9ca3af;
+.dark .notification-footer {
+  border-top-color: #374151;
 }
 
 .dark .notification-no-more {
   color: #6b7280;
+}
+
+.dark .notification-empty-icon {
+  background-color: #374151;
+  color: #9ca3af;
 }
 
 .dark .toolbar-btn {
