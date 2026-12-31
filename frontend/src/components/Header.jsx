@@ -1,5 +1,6 @@
 import ThemeToggle from './ThemeToggle'
 import Search from './Search'
+import NotificationBell from './NotificationBell'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useState, useEffect, useRef } from 'react'
 import { LogIn } from 'lucide-react'
@@ -334,6 +335,7 @@ export default function Header() {
                     <div className="flex items-center space-x-2 sm:space-x-4">
                         <Search />
                         <ThemeToggle />
+                        {isLoggedIn && <NotificationBell />}
 
                         <button
                             className="md:hidden relative z-50 p-2 rounded hover:bg-gray-100 transition-colors duration-200"

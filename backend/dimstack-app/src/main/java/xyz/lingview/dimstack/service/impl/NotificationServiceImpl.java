@@ -10,7 +10,9 @@ import xyz.lingview.dimstack.dto.request.PageResult;
 import xyz.lingview.dimstack.mapper.SystematicNotificationMapper;
 import xyz.lingview.dimstack.mapper.UserInformationMapper;
 import xyz.lingview.dimstack.service.NotificationService;
+import xyz.lingview.dimstack.service.NotificationStreamService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -30,6 +32,9 @@ public class NotificationServiceImpl implements NotificationService {
     @Autowired
     private UserInformationMapper userInformationMapper;
 
+    @Autowired
+    private NotificationStreamService notificationStreamService;
+
     @Async
     @Override
     public void sendSystemNotification(String username, String type, String content) {
@@ -44,10 +49,12 @@ public class NotificationServiceImpl implements NotificationService {
         notification.setType(type);
         notification.setContent(content);
         notification.setStatus(2);
+        notification.setCreate_time(LocalDateTime.now().withNano(0));
 
         int result = systematicNotificationMapper.insertSystematicNotification(notification);
         if (result > 0) {
             log.info("已向用户 {} 发送【{}】: {}", username, type, content);
+            notificationStreamService.pushNotification(uuid, notification);
         } else {
             log.warn("发送【{}】失败，用户: {}, 内容: {}", type, username, content);
         }
@@ -116,6 +123,9 @@ public class NotificationServiceImpl implements NotificationService {
         }
 
         int result = systematicNotificationMapper.updateNotificationStatus(id, 1);
+        if (result > 0) {
+            notificationStreamService.pushRead(uuid, id);
+        }
         return result > 0;
     }
 
@@ -127,6 +137,9 @@ public class NotificationServiceImpl implements NotificationService {
         }
 
         int result = systematicNotificationMapper.deleteSystematicNotification(id);
+        if (result > 0) {
+            notificationStreamService.pushDelete(uuid, id);
+        }
         return result > 0;
     }
 }

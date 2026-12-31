@@ -69,12 +69,12 @@ export default function Search() {
         <div className="relative">
             <button
                 onClick={toggleSearch}
-                className="search-button p-2 rounded-full hover:bg-gray-100 transition-all duration-200 ease-in-out text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="search-button p-2 rounded-lg hover:bg-gray-100 transition-all duration-200 ease-in-out text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 aria-label="打开搜索"
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5"
+                    className="h-6 w-6"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"

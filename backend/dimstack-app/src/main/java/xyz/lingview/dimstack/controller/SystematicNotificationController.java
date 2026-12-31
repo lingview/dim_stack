@@ -3,13 +3,19 @@ package xyz.lingview.dimstack.controller;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import xyz.lingview.dimstack.common.ApiResponse;
 import xyz.lingview.dimstack.domain.SystematicNotification;
 import xyz.lingview.dimstack.dto.request.PageResult;
 import xyz.lingview.dimstack.service.CurrentUserService;
 import xyz.lingview.dimstack.service.NotificationService;
+import xyz.lingview.dimstack.service.NotificationStreamService;
 import xyz.lingview.dimstack.service.UserService;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @Author: lingview
@@ -31,6 +37,17 @@ public class SystematicNotificationController {
 
     @Autowired
     private CurrentUserService currentUserService;
+
+    @Autowired
+    private NotificationStreamService notificationStreamService;
+
+    @GetMapping(value = "/notifications/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamNotifications(HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache");
+        response.setHeader("X-Accel-Buffering", "no");
+        String uuid = currentUserService.getCurrentUserUuid();
+        return notificationStreamService.subscribe(uuid);
+    }
 
     @GetMapping("/getsystematicNotification")
     public ApiResponse<PageResult<SystematicNotification>> getSystematicNotification(

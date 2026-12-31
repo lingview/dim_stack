@@ -3,6 +3,19 @@ import { getIcon, getIconColor } from '../../utils/IconUtils';
 import { useNavigate } from 'react-router-dom';
 import apiClient from "../../utils/axios.jsx";
 import { ExtensionSlot } from '../ExtensionSlot.jsx';
+import { mapNotification, subscribeNotifications } from '../../utils/notificationStream.js';
+
+const NOTIFICATION_ENDPOINTS = {
+    all: '/getsystematicNotification',
+    unread: '/getUnreadNotifications',
+    read: '/getReadNotifications',
+};
+
+const getSystematicNotifications = (pageNum, pageSize, tab = 'all') => {
+    return apiClient.get(NOTIFICATION_ENDPOINTS[tab], {
+        params: { pageNum, pageSize }
+    });
+};
 
 const NOTIFICATION_TABS = [
     { key: 'all', label: '全部' },
@@ -27,17 +40,7 @@ export default function DashboardView({ stats, quickActions }) {
     const [activeTab, setActiveTab] = useState('unread');
     const [counts, setCounts] = useState({ all: null, unread: null, read: null });
     const observerTarget = useRef(null);
-
-    const getSystematicNotifications = async (pageNum, pageSize, tab = 'all') => {
-        const endpoints = {
-            all: '/getsystematicNotification',
-            unread: '/getUnreadNotifications',
-            read: '/getReadNotifications'
-        };
-        return apiClient.get(endpoints[tab], {
-            params: { pageNum, pageSize }
-        });
-    };
+    const activeTabRef = useRef(activeTab);
 
     const markNotificationAsRead = async (id) => {
         return apiClient.post('/readSystematicNotification', null, {
@@ -62,13 +65,7 @@ export default function DashboardView({ stats, quickActions }) {
             const response = await getSystematicNotifications(page, pageSize, activeTab);
 
             if (response.code === 200 && response.data && response.data.data) {
-                const formattedNotifications = response.data.data.map(item => ({
-                    id: item.id,
-                    title: item.type || '系统通知',
-                    content: item.content,
-                    time: item.create_time || '未知时间',
-                    read: item.status === 1,
-                }));
+                const formattedNotifications = response.data.data.map(mapNotification);
 
                 if (isLoadMore) {
                     setNotifications(prev => [...prev, ...formattedNotifications]);
@@ -104,29 +101,45 @@ export default function DashboardView({ stats, quickActions }) {
         loadNotifications(1, false);
     }, []);
 
-    useEffect(() => {
-        let cancelled = false;
-        const fetchCounts = async () => {
-            try {
-                const [unreadRes, readRes] = await Promise.all([
-                    getSystematicNotifications(1, 1, 'unread'),
-                    getSystematicNotifications(1, 1, 'read'),
-                ]);
-                if (cancelled) return;
-                if (unreadRes?.code === 200 && readRes?.code === 200) {
-                    const unread = unreadRes.data?.total ?? 0;
-                    const read = readRes.data?.total ?? 0;
-                    setCounts({ all: unread + read, unread, read });
-                }
-            } catch (error) {
-                console.warn('加载通知计数失败:', error);
+    const refreshCounts = useCallback(async () => {
+        try {
+            const [unreadRes, readRes] = await Promise.all([
+                getSystematicNotifications(1, 1, 'unread'),
+                getSystematicNotifications(1, 1, 'read'),
+            ]);
+            if (unreadRes?.code === 200 && readRes?.code === 200) {
+                const unread = unreadRes.data?.total ?? 0;
+                const read = readRes.data?.total ?? 0;
+                setCounts({ all: unread + read, unread, read });
             }
-        };
-        fetchCounts();
-        return () => {
-            cancelled = true;
-        };
+        } catch (error) {
+            console.warn('加载通知计数失败:', error);
+        }
     }, []);
+
+    useEffect(() => {
+        refreshCounts();
+    }, [refreshCounts]);
+
+    useEffect(() => {
+        activeTabRef.current = activeTab;
+    }, [activeTab]);
+
+    useEffect(() => subscribeNotifications((event, payload) => {
+        if (event === 'notification' && payload) {
+            const item = mapNotification(payload);
+            if (activeTabRef.current === 'unread' || activeTabRef.current === 'all') {
+                setNotifications(prev => (prev.some(n => n.id === item.id) ? prev : [item, ...prev]));
+            }
+            refreshCounts();
+        } else if (event === 'notification-read' && payload) {
+            setNotifications(prev => prev.map(n => (n.id === payload.id ? { ...n, read: true } : n)));
+            refreshCounts();
+        } else if (event === 'notification-delete' && payload) {
+            setNotifications(prev => prev.filter(n => n.id !== payload.id));
+            refreshCounts();
+        }
+    }), [refreshCounts]);
 
     useEffect(() => {
         setPageNum(1);
