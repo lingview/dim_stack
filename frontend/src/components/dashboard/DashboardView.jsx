@@ -337,7 +337,7 @@ export default function DashboardView({ stats, quickActions }) {
                         </button>
                     </div>
                 ) : (
-                    <>
+                    <div className="max-h-[420px] overflow-y-auto hide-scrollbar">
                         <div className="notification-list">
                             {notifications.map((notification) => (
                                 <div
@@ -383,7 +383,7 @@ export default function DashboardView({ stats, quickActions }) {
                                 <span className="notification-no-more">没有更多通知了</span>
                             )}
                         </div>
-                    </>
+                    </div>
                 )}
             </div>
         </div>
