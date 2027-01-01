@@ -1,9 +1,13 @@
+import os
 import re
 import subprocess
 import yaml
 from datetime import datetime
 
 # 该脚本请复制至项目根目录执行
+OUTPUT_FILE = 'update_log.yaml'
+
+
 def run_git_command(cmd):
     result = subprocess.run(
         cmd,
@@ -14,6 +18,7 @@ def run_git_command(cmd):
         errors='ignore'
     )
     return result.stdout.strip()
+
 
 def get_version_commits():
     cmd = 'git log --all --reverse --format="%h|%ai|%s" -- backend/dimstack-app/src/main/resources/system_version.txt backend/src/main/resources/system_version.txt'
@@ -32,6 +37,7 @@ def get_version_commits():
     commits.reverse()
     return commits
 
+
 def get_version_number_at_commit(commit_hash):
     for path in ('backend/dimstack-app/src/main/resources/system_version.txt',
                  'backend/src/main/resources/system_version.txt'):
@@ -39,6 +45,7 @@ def get_version_number_at_commit(commit_hash):
         if version:
             return version.strip()
     return ''
+
 
 def get_commits_between(old_commit, new_commit):
     if old_commit:
@@ -63,6 +70,7 @@ def get_commits_between(old_commit, new_commit):
 
     return commits
 
+
 def categorize_commit(message):
     msg_lower = message.lower()
 
@@ -85,78 +93,120 @@ def categorize_commit(message):
     else:
         return '其他'
 
+
 def extract_feature(message):
     message = re.sub(r'^(feat|fix|chore|docs|style|refactor|build|revert|perf)\s*[\(\[：:][^\)\]]*[\)\)]\s*[:：]?\s*', '', message)
     message = re.sub(r'^(feat|fix|chore|docs|style|refactor|build|revert|perf)[:：]\s*', '', message)
     return message.strip()
 
-def generate_yaml_changelog():
-    print("正在获取版本提交记录...")
-    version_commits = get_version_commits()
 
+def load_existing_data(output_file):
+    if not os.path.exists(output_file):
+        return None
+    try:
+        with open(output_file, 'r', encoding='utf-8') as f:
+            data = yaml.safe_load(f)
+    except Exception as e:
+        print(f"读取已有 {output_file} 失败，将全量重新生成: {e}")
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get('versions'), list):
+        print(f"已有 {output_file} 格式不符合预期，将全量重新生成")
+        return None
+    return data
+
+
+def build_version_entry(commit, prev_commit):
+    version_hash = commit['hash']
+    system_version = get_version_number_at_commit(version_hash)
+    commits = get_commits_between(prev_commit['hash'] if prev_commit else None, version_hash)
+    if not commits:
+        return None
+
+    changes = {}
+    for c in commits:
+        category = categorize_commit(c['message'])
+        feature = extract_feature(c['message'])
+        if feature:
+            changes.setdefault(category, []).append(feature)
+
+    entry = {
+        'version': system_version,
+        'version_hash': version_hash,
+        'date': commit['date'],
+    }
+    if changes:
+        entry['changes'] = changes
+    return entry
+
+
+def merge_versions(entries):
+    merged = {}
+    for entry in entries:
+        version = str(entry.get('version'))
+        if version not in merged:
+            merged[version] = entry
+    versions = list(merged.values())
+    versions.sort(key=lambda e: e.get('date') or '', reverse=True)
+    return versions
+
+
+def generate_yaml_changelog():
+    existing = load_existing_data(OUTPUT_FILE)
+    is_incremental = existing is not None
+
+    print("检测到已有 update_log.yaml，执行增量更新..." if is_incremental else "未发现已有 update_log.yaml，执行首次全量生成...")
+
+    version_commits = get_version_commits()
     if not version_commits:
         print("未找到版本提交记录")
         return
 
-    print(f"找到 {len(version_commits)} 个版本")
+    print(f"共找到 {len(version_commits)} 个版本提交")
 
-    versions_data = []
+    existing_versions = existing.get('versions', []) if is_incremental else []
+    existing_hashes = {
+        str(e.get('version_hash')) for e in existing_versions if e.get('version_hash')
+    }
 
-    for i, commit in enumerate(version_commits):
-        version_hash = commit['hash']
-        version_date = commit['date']
+    if is_incremental:
+        new_version_commits = []
+        for i, commit in enumerate(version_commits):
+            if any(h.startswith(commit['hash']) or commit['hash'].startswith(h) for h in existing_hashes):
+                break
+            new_version_commits.append((i, commit))
 
-        print(f"正在处理版本 {version_hash} ({version_date})...")
+        print(f"检测到 {len(new_version_commits)} 个新增版本提交")
+        new_entries = []
+        for i, commit in new_version_commits:
+            print(f"正在处理新增版本 {commit['hash']} ({commit['date']})...")
+            prev_commit = version_commits[i + 1] if i + 1 < len(version_commits) else None
+            entry = build_version_entry(commit, prev_commit)
+            if entry:
+                new_entries.append(entry)
 
-        system_version = get_version_number_at_commit(version_hash)
+        versions_data = merge_versions(new_entries + existing_versions)
+    else:
+        versions_data = []
+        for i, commit in enumerate(version_commits):
+            print(f"正在处理版本 {commit['hash']} ({commit['date']})...")
+            prev_commit = version_commits[i + 1] if i + 1 < len(version_commits) else None
+            entry = build_version_entry(commit, prev_commit)
+            if entry:
+                versions_data.append(entry)
 
-        prev_commit = version_commits[i + 1] if i + 1 < len(version_commits) else None
+        versions_data = merge_versions(versions_data)
 
-        commits = get_commits_between(prev_commit['hash'] if prev_commit else None, version_hash)
-
-        if not commits:
-            continue
-
-        changes = {}
-        for c in commits:
-            category = categorize_commit(c['message'])
-            if category not in changes:
-                changes[category] = []
-            feature = extract_feature(c['message'])
-            if feature:
-                changes[category].append(feature)
-
-        version_entry = {
-            'version': system_version,
-            'version_hash': version_hash,
-            'date': version_date,
-        }
-
-        if changes:
-            version_entry['changes'] = changes
-
-        versions_data.append(version_entry)
-
-    seen = {}
-    for entry in versions_data:
-        seen[entry['version']] = entry
-    versions_data = list(seen.values())
-
-    def parse_version(v):
-        return tuple(int(x) for x in v.split('.'))
-    versions_data.sort(key=lambda e: e['date'], reverse=True)
-
+    metadata = existing.get('metadata', {}) if is_incremental else {}
     data = {
         'metadata': {
-            'project_name': '次元栈 · Dim Stack',
+            'project_name': metadata.get('project_name', '次元栈 · Dim Stack'),
             'generated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
             'total_versions': len(versions_data)
         },
         'versions': versions_data
     }
 
-    output_file = 'update_log.yaml'
-    with open(output_file, 'w', encoding='utf-8') as f:
+    with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
         yaml.dump(
             data,
             f,
@@ -166,7 +216,7 @@ def generate_yaml_changelog():
             width=120
         )
 
-    print(f"\nYAML 文件已生成: {output_file}")
+    print(f"\nYAML 文件已{'增量更新' if is_incremental else '生成'}: {OUTPUT_FILE}")
     print(f"共 {len(versions_data)} 个版本")
 
 
