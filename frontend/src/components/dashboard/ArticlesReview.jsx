@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import apiClient from '../../utils/axios.jsx';
 import {showToast} from "../../utils/toastManager.jsx";
 import DocumentPreviewModal from './DocumentPreviewModal.jsx';
-import MarkdownPreview from './MarkdownPreview.jsx';
 
 const MediaPreviewModal = ({ mediaItem, onClose }) => {
     if (!mediaItem) return null;
@@ -200,13 +199,6 @@ const MEDIA_TYPE_LABELS = {
     audio: '音频',
     archive: '压缩包',
     document: '文档',
-};
-
-const preparePreviewContent = (content) => {
-    if (!content) return '';
-    return content
-        .replace(/(<(audio|archive|document)\b[^>]*>[\s\S]*?<\/\2>)/gi, '\n\n<div>$1</div>\n\n')
-        .replace(/(<(audio|archive|document)\b[^>]*\/>)/gi, '\n\n<div>$1</div>\n\n');
 };
 
 export default function ArticlesReview() {
@@ -867,8 +859,8 @@ export default function ArticlesReview() {
                                             </div>
                                         )}
 
-                                        <div className="review-prose mt-7">
-                                            <MarkdownPreview content={preparePreviewContent(articleDetail.article_content || '')} compact />
+                                        <div className="review-prose mt-7 text-sm leading-7 whitespace-pre-wrap break-words">
+                                            {articleDetail.article_content || '无内容'}
                                         </div>
                                     </div>
                                 </div>
@@ -957,21 +949,15 @@ export default function ArticlesReview() {
                                                         onClick={() => handleMediaClick(item)}
                                                         className="w-full flex items-center gap-2.5 p-1.5 -mx-1.5 rounded-lg hover:bg-gray-100 transition-colors text-left"
                                                     >
-                                                        {item.type === 'image' ? (
-                                                            <div className="review-attachment-thumb image overflow-hidden">
-                                                                <img
-                                                                    src={item.src}
-                                                                    alt={item.filename}
-                                                                    className="w-full h-full object-cover"
-                                                                    onError={(e) => {
-                                                                        e.target.onerror = null;
-                                                                        e.target.src = "/fallback-image.svg";
-                                                                    }}
-                                                                />
-                                                            </div>
-                                                        ) : (
-                                                            <div className={`review-attachment-thumb ${item.type}`}>
-                                                                {item.type === 'video' && (
+                                                        <div className={`review-attachment-thumb ${item.type}`}>
+                                                            {item.type === 'image' && (
+                                                                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <rect x="3" y="5" width="18" height="14" rx="2" strokeWidth={2} />
+                                                                    <circle cx="9" cy="10" r="1.5" strokeWidth={2} />
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 15l-5-5-7 7" />
+                                                                </svg>
+                                                            )}
+                                                            {item.type === 'video' && (
                                                                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                                                                     </svg>
@@ -991,8 +977,7 @@ export default function ArticlesReview() {
                                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                                                     </svg>
                                                                 )}
-                                                            </div>
-                                                        )}
+                                                        </div>
                                                         <div className="flex-1 min-w-0">
                                                             <div className="text-xs font-medium text-gray-700 truncate">{item.filename}</div>
                                                             <div className="text-[11px] text-gray-400">{MEDIA_TYPE_LABELS[item.type] || item.type}</div>

@@ -14,6 +14,7 @@ import xyz.lingview.dimstack.service.CacheService;
 import xyz.lingview.dimstack.service.LoginService;
 import xyz.lingview.dimstack.service.MailService;
 import xyz.lingview.dimstack.service.NotificationService;
+import xyz.lingview.dimstack.service.NotificationStreamService;
 import xyz.lingview.dimstack.util.CaptchaUtil;
 import xyz.lingview.dimstack.util.PasswordUtil;
 import xyz.lingview.dimstack.util.SiteConfigUtil;
@@ -42,6 +43,9 @@ public class LoginServiceImpl implements LoginService {
 
     @Autowired
     private NotificationService notificationService;
+
+    @Autowired
+    private NotificationStreamService notificationStreamService;
 
     private static final String CAPTCHA_PREFIX = "captcha_";
     private static final String SESSION_CAPTCHA_KEY_ATTR = "captchaKey";
@@ -171,6 +175,12 @@ public class LoginServiceImpl implements LoginService {
     public void logout(HttpSession session) {
         String username = (String) session.getAttribute("username");
         session.invalidate();
+        if (username != null) {
+            String uuid = userInformationMapper.selectUserUUID(username);
+            if (uuid != null) {
+                notificationStreamService.disconnect(uuid);
+            }
+        }
         log.info("用户 {} 登出成功", username != null ? username : "Unknown");
     }
 

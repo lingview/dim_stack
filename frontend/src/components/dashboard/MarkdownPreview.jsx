@@ -22,7 +22,7 @@ const SANITIZE_SCHEMA = {
         'hr','sup','sub','archive','document'
     ],
     attributes: {
-        '*': ['className', 'id', 'style', 'data*'],
+        'code': ['className'],
         'a': ['href', 'title', 'target', 'rel'],
         'img': ['src', 'alt', 'title', 'width', 'height'],
         'video': ['src', 'controls', 'autoplay', 'loop', 'muted', 'poster', 'width', 'height', 'preload'],
@@ -34,7 +34,7 @@ const SANITIZE_SCHEMA = {
     }
 };
 
-export default function MarkdownPreview({ content, previewRef, compact = false }) {
+export default function MarkdownPreview({ content, previewRef }) {
     const [copiedCode, setCopiedCode] = useState(null);
     const [previewDoc, setPreviewDoc] = useState(null);
 
@@ -133,10 +133,27 @@ export default function MarkdownPreview({ content, previewRef, compact = false }
                         width: "auto",
                         objectFit: "contain",
                     }}
-                    onClick={() => window.open(src, "_blank")}
+                    onClick={() => window.open(src, "_blank", "noopener,noreferrer")}
                     title="点击查看大图"
                     {...props}
                 />
+            );
+        },
+        video: ({ src, controls = true, preload = "metadata", node, ...props }) => {
+            if (!isSafeUrl(src)) return null;
+            return (
+                <div className="my-4 flex">
+                    <video
+                        src={src}
+                        controls={controls}
+                        preload={preload}
+                        className="rounded-lg border border-gray-200"
+                        style={{ maxWidth: "100%", maxHeight: "400px" }}
+                        {...props}
+                    >
+                        您的浏览器不支持视频播放。
+                    </video>
+                </div>
             );
         },
         audio: ({ src, controls = true, preload = "metadata", ...props }) => {
@@ -291,8 +308,8 @@ export default function MarkdownPreview({ content, previewRef, compact = false }
         <>
             <div
                 ref={previewRef}
-                className={compact ? 'text-gray-900' : 'w-1/2 p-4 overflow-y-auto bg-white text-gray-900 pb-32'}
-                style={compact ? undefined : {
+                className="w-1/2 p-4 overflow-y-auto bg-white text-gray-900 pb-32"
+                style={{ 
                     overflowAnchor: 'none',
                     paddingBottom: '80vh'
                 }}

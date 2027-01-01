@@ -54,6 +54,7 @@ public class NotificationServiceImpl implements NotificationService {
         int result = systematicNotificationMapper.insertSystematicNotification(notification);
         if (result > 0) {
             log.info("已向用户 {} 发送【{}】: {}", username, type, content);
+            notification.setUuid(null);
             notificationStreamService.pushNotification(uuid, notification);
         } else {
             log.warn("发送【{}】失败，用户: {}, 内容: {}", type, username, content);

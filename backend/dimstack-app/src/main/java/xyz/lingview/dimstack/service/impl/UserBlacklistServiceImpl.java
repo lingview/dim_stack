@@ -1,7 +1,9 @@
 package xyz.lingview.dimstack.service.impl;
 
 import org.springframework.stereotype.Service;
+import xyz.lingview.dimstack.mapper.UserInformationMapper;
 import xyz.lingview.dimstack.service.CacheService;
+import xyz.lingview.dimstack.service.NotificationStreamService;
 import xyz.lingview.dimstack.service.UserBlacklistService;
 
 import java.util.Set;
@@ -10,15 +12,25 @@ import java.util.Set;
 public class UserBlacklistServiceImpl implements UserBlacklistService {
 
     private final CacheService cacheService;
+    private final UserInformationMapper userInformationMapper;
+    private final NotificationStreamService notificationStreamService;
     private static final String BLACKLIST_KEY = "dimstack:user:blacklist";
 
-    public UserBlacklistServiceImpl(CacheService cacheService) {
+    public UserBlacklistServiceImpl(CacheService cacheService,
+                                    UserInformationMapper userInformationMapper,
+                                    NotificationStreamService notificationStreamService) {
         this.cacheService = cacheService;
+        this.userInformationMapper = userInformationMapper;
+        this.notificationStreamService = notificationStreamService;
     }
 
     @Override
     public void addUserToBlacklist(String username) {
         cacheService.addToSet(BLACKLIST_KEY, username);
+        String uuid = userInformationMapper.selectUserUUID(username);
+        if (uuid != null) {
+            notificationStreamService.disconnect(uuid);
+        }
     }
 
     @Override

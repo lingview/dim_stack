@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import xyz.lingview.dimstack.common.ApiResponse;
 import xyz.lingview.dimstack.domain.SystematicNotification;
@@ -43,9 +45,15 @@ public class SystematicNotificationController {
 
     @GetMapping(value = "/notifications/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamNotifications(HttpServletResponse response) {
+        String uuid = currentUserService.getCurrentUserUuid();
+        if (uuid == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "未登录或用户不存在");
+        }
+        if (!notificationStreamService.canAcceptConnection()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "通知连接数已达上限");
+        }
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache");
         response.setHeader("X-Accel-Buffering", "no");
-        String uuid = currentUserService.getCurrentUserUuid();
         return notificationStreamService.subscribe(uuid);
     }
 
