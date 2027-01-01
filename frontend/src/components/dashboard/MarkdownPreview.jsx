@@ -34,7 +34,7 @@ const SANITIZE_SCHEMA = {
     }
 };
 
-export default function MarkdownPreview({ content, previewRef }) {
+export default function MarkdownPreview({ content, previewRef, compact = false }) {
     const [copiedCode, setCopiedCode] = useState(null);
     const [previewDoc, setPreviewDoc] = useState(null);
 
@@ -291,8 +291,8 @@ export default function MarkdownPreview({ content, previewRef }) {
         <>
             <div
                 ref={previewRef}
-                className="w-1/2 p-4 overflow-y-auto bg-white text-gray-900 pb-32"
-                style={{ 
+                className={compact ? 'text-gray-900' : 'w-1/2 p-4 overflow-y-auto bg-white text-gray-900 pb-32'}
+                style={compact ? undefined : {
                     overflowAnchor: 'none',
                     paddingBottom: '80vh'
                 }}

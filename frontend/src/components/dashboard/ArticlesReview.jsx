@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import apiClient from '../../utils/axios.jsx';
 import {showToast} from "../../utils/toastManager.jsx";
 import DocumentPreviewModal from './DocumentPreviewModal.jsx';
+import MarkdownPreview from './MarkdownPreview.jsx';
 
 const MediaPreviewModal = ({ mediaItem, onClose }) => {
     if (!mediaItem) return null;
@@ -191,6 +192,21 @@ const MediaPreviewModal = ({ mediaItem, onClose }) => {
         </div>
         </>
     );
+};
+
+const MEDIA_TYPE_LABELS = {
+    image: '图片',
+    video: '视频',
+    audio: '音频',
+    archive: '压缩包',
+    document: '文档',
+};
+
+const preparePreviewContent = (content) => {
+    if (!content) return '';
+    return content
+        .replace(/(<(audio|archive|document)\b[^>]*>[\s\S]*?<\/\2>)/gi, '\n\n<div>$1</div>\n\n')
+        .replace(/(<(audio|archive|document)\b[^>]*\/>)/gi, '\n\n<div>$1</div>\n\n');
 };
 
 export default function ArticlesReview() {
@@ -418,6 +434,19 @@ export default function ArticlesReview() {
         setSelectedMedia(mediaItem);
         setShowMediaPreview(true);
     };
+
+    useEffect(() => {
+        if (!showDetail) return;
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                handleCloseDetail();
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [showDetail]);
+
+    const detailMedia = articleDetail ? parseMediaFromContent(articleDetail.article_content) : [];
 
     if (loading) {
         return (
@@ -745,264 +774,251 @@ export default function ArticlesReview() {
                     className="fixed inset-0 flex items-center justify-center z-50 p-4"
                     onClick={handleCloseDetail}
                 >
-
                     <div
-                        className="relative bg-white rounded-lg shadow-xl max-w-7xl w-full max-h-[95vh] overflow-hidden flex flex-col"
+                        className="relative bg-white rounded-xl shadow-2xl w-full max-w-5xl h-[82vh] max-h-[860px] min-h-[420px] overflow-hidden flex flex-col"
                         onClick={(e) => e.stopPropagation()}
                         role="dialog"
                         aria-modal="true"
+                        aria-label="文章审核"
                     >
-                        <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                            <h3 className="text-lg font-medium text-gray-900">文章详情预览</h3>
+                        <div className="h-14 px-6 border-b border-gray-200 flex items-center justify-between shrink-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <h3 className="text-base font-semibold text-gray-900">文章审核</h3>
+                                {articleDetail && (
+                                    <span className={`review-status ${
+                                        articleDetail.status === 1 ? 'review-status-published' :
+                                            articleDetail.status === 2 ? 'review-status-unpublished' :
+                                                articleDetail.status === 3 ? 'review-status-pending' :
+                                                    articleDetail.status === 0 ? 'review-status-deleted' : 'review-status-violation'
+                                    }`}>
+                                        {articleDetail.status === 1 ? '已发布' :
+                                            articleDetail.status === 2 ? '未发布' :
+                                                articleDetail.status === 3 ? '待审核' :
+                                                    articleDetail.status === 0 ? '已删除' : '违规'}
+                                    </span>
+                                )}
+                            </div>
                             <button
                                 onClick={handleCloseDetail}
-                                className="text-gray-400 hover:text-gray-500 transition-colors"
+                                className="shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
                                 aria-label="关闭"
                             >
-                                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                             </button>
                         </div>
 
                         {detailLoading ? (
-                            <div className="flex justify-center items-center h-64">
-                                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+                            <div className="flex-1 flex justify-center items-center">
+                                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500"></div>
                             </div>
                         ) : articleDetail ? (
-                            <div className="overflow-y-auto flex-1 flex flex-col md:flex-row">
-                                <div className="w-full md:w-1/2 p-6 border-r border-gray-200 overflow-y-auto">
-                                    {articleDetail.article_cover && (
-                                        <div className="mb-6">
-                                            <h4 className="text-sm font-semibold text-gray-900 mb-2">封面图</h4>
-                                            <div className="relative group inline-block">
-                                                <img
-                                                    src={articleDetail.article_cover}
-                                                    alt="文章封面"
-                                                    className="max-w-full h-64 object-contain rounded-md border border-gray-200 cursor-pointer transition-transform duration-200 group-hover:scale-[1.02]"
-                                                    onClick={() => handleMediaClick({type: 'image', src: articleDetail.article_cover, filename: 'cover'})}
-                                                />
-                                                <div className="absolute inset-0 group-hover:bg-opacity-20 rounded-md transition-all duration-200 flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer"
-                                                     onClick={() => handleMediaClick({type: 'image', src: articleDetail.article_cover, filename: 'cover'})}>
-                                                    <div className="bg-white bg-opacity-90 px-4 py-2 rounded-md shadow-lg">
-                                                        <div className="flex items-center text-gray-700">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <div className="flex-1 min-h-0 flex flex-col md:flex-row">
+                                <div className="flex-1 min-w-0 md:overflow-y-auto review-scroll">
+                                    <div className="max-w-3xl mx-auto px-6 md:px-8 py-7">
+                                        {articleDetail.article_cover && (
+                                            <div className="mb-5">
+                                                <div className="relative inline-block group">
+                                                    <img
+                                                        src={articleDetail.article_cover}
+                                                        alt="文章封面"
+                                                        className="max-w-full max-h-64 object-contain rounded-lg border border-gray-200 cursor-pointer transition-transform duration-200 group-hover:scale-[1.01]"
+                                                        onClick={() => handleMediaClick({type: 'image', src: articleDetail.article_cover, filename: 'cover'})}
+                                                    />
+                                                    <div
+                                                        className="absolute inset-0 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                                        style={{ background: 'rgba(17,24,39,.35)' }}
+                                                        onClick={() => handleMediaClick({type: 'image', src: articleDetail.article_cover, filename: 'cover'})}
+                                                    >
+                                                        <div className="flex items-center gap-2 text-xs font-medium text-gray-900 bg-white/90 px-3 py-1.5 rounded-md shadow">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                             </svg>
-                                                            <span className="text-sm font-medium">点击查看大图</span>
+                                                            点击查看大图
                                                         </div>
                                                     </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    )}
-
-                                    <h2 className="text-2xl font-bold text-gray-900 mb-4 border-b border-gray-200 pb-2">
-                                        {articleDetail.article_name}
-                                    </h2>
-
-                                    <div className="flex flex-wrap items-center text-sm text-gray-600 mb-6 gap-4">
-                                        <div className="flex items-center">
-                                            <span className="font-medium">状态:</span>
-                                            <span className={`ml-2 px-3 py-1 rounded-full text-xs font-medium ${
-                                                articleDetail.status === 1 ? 'bg-green-100 text-green-800' :
-                                                    articleDetail.status === 2 ? 'bg-yellow-100 text-yellow-800' :
-                                                        articleDetail.status === 3 ? 'bg-blue-100 text-blue-800' :
-                                                            articleDetail.status === 0 ? 'bg-gray-100 text-gray-800' :
-                                                                'bg-red-100 text-red-800'
-                                            }`}>
-                                    {articleDetail.status === 1 ? '已发布' :
-                                        articleDetail.status === 2 ? '未发布' :
-                                            articleDetail.status === 3 ? '待审核' :
-                                                articleDetail.status === 0 ? '已删除' : '违规'}
-                                </span>
-                                        </div>
-                                        {articleDetail.category && (
-                                            <div className="flex items-center">
-                                                <span className="font-medium">分类:</span>
-                                                <span className="ml-1 px-2 py-1 bg-gray-100 rounded text-xs">{articleDetail.category}</span>
-                                            </div>
                                         )}
-                                        {articleDetail.tag && (
-                                            <div className="flex items-center">
-                                                <span className="font-medium">标签:</span>
-                                                <span className="ml-1 px-2 py-1 bg-gray-100 rounded text-xs">{articleDetail.tag}</span>
-                                            </div>
-                                        )}
-                                    </div>
 
-                                    {articleDetail.excerpt && (
-                                        <div className="mb-6 p-4 bg-gray-50 rounded-lg max-h-40 overflow-y-auto">
-                                            <h4 className="text-sm font-semibold text-gray-900 mb-2">文章摘要</h4>
-                                            <p className="text-gray-700 leading-relaxed break-words whitespace-pre-wrap">
-                                                {articleDetail.excerpt}
-                                            </p>
-                                        </div>
-                                    )}
-
-                                    <div className="mb-6">
-                                        <h4 className="text-sm font-semibold text-gray-900 mb-3">文章正文</h4>
-                                        <div className="text-gray-800 leading-relaxed text-sm whitespace-pre-wrap break-words bg-white border border-gray-200 rounded-lg p-6">
-                                            {articleDetail.article_content || '无内容'}
-                                        </div>
-                                        <div className="mt-2 text-xs text-gray-500">
-                                            字符数: {(articleDetail.article_content || '').length}
-                                        </div>
-                                    </div>
-
-
-                                </div>
-
-                                {/* 媒体资源预览 */}
-                                <div className="w-full md:w-1/2 p-6 overflow-y-auto">
-                                    <h4 className="text-sm font-semibold text-gray-900 mb-3">文章媒体资源</h4>
-
-                                    {articleDetail.article_content && parseMediaFromContent(articleDetail.article_content).length > 0 ? (
-                                        <div className="space-y-4">
-                                            {parseMediaFromContent(articleDetail.article_content).map((item, idx) => (
-                                                <div
-                                                    key={idx}
-                                                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
-                                                    onClick={() => handleMediaClick(item)}
-                                                >
-                                                    <div className="flex items-start">
-                                                        <div className="mr-4 flex-shrink-0">
-                                                            {item.type === 'image' && (
-                                                                <div className="w-16 h-16 bg-gray-100 rounded overflow-hidden flex items-center justify-center">
-                                                                    <img
-                                                                        src={item.src}
-                                                                        alt={item.filename}
-                                                                        className="w-full h-full object-cover"
-                                                                        onError={(e) => {
-                                                                            e.target.onerror = null;
-                                                                            e.target.src = "/fallback-image.svg";
-                                                                        }}
-                                                                    />
-                                                                </div>
-                                                            )}
-                                                            {item.type === 'video' && (
-                                                                <div className="w-16 h-16 bg-gray-100 rounded overflow-hidden flex items-center justify-center relative">
-                                                                    <video
-                                                                        src={item.src}
-                                                                        className="w-full h-full object-cover"
-                                                                        muted
-                                                                        playsInline
-                                                                        preload="metadata"
-                                                                    />
-                                                                    <div className="absolute inset-0  bg-opacity-30 flex items-center justify-center">
-                                                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                                                                        </svg>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                            {item.type === 'audio' && (
-                                                                <div className="w-16 h-16 bg-green-100 rounded overflow-hidden flex items-center justify-center">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                                                                    </svg>
-                                                                </div>
-                                                            )}
-
-                                                            {item.type === 'archive' && (
-                                                                <div className="w-16 h-16 bg-orange-100 rounded overflow-hidden flex items-center justify-center">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                                                                    </svg>
-                                                                </div>
-                                                            )}
-
-                                                            {item.type === 'document' && (
-                                                                <div className="w-16 h-16 bg-purple-100 rounded overflow-hidden flex items-center justify-center">
-                                                                    {(() => {
-                                                                        const fileExtension = item.filename.toLowerCase().split('.').pop();
-                                                                        const isPdf = fileExtension === 'pdf';
-                                                                        const isWord = ['doc', 'docx'].includes(fileExtension);
-                                                                        
-                                                                        let iconColor = 'text-purple-500';
-                                                                        
-                                                                        if (isPdf) {
-                                                                            iconColor = 'text-red-500';
-                                                                        } else if (isWord) {
-                                                                            iconColor = 'text-blue-500';
-                                                                        }
-                                                                        
-                                                                        return (
-                                                                            <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${iconColor}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                                                            </svg>
-                                                                        );
-                                                                    })()}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <h5 className="font-medium text-gray-900 truncate">{item.filename}</h5>
-                                                            <p className="text-sm text-gray-500 capitalize">{item.type}</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                        <h1 className="text-2xl font-bold text-gray-900 leading-snug">
+                                            {articleDetail.article_name}
+                                        </h1>
+                                        <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-gray-500">
+                                            {articleDetail.create_time && (
+                                                <span>{String(articleDetail.create_time).replace('T', ' ').slice(0, 16)}</span>
+                                            )}
+                                            {articleDetail.category && (
+                                                <span className="review-meta-pill">{articleDetail.category}</span>
+                                            )}
+                                            {articleDetail.tag && articleDetail.tag.split(',').filter(Boolean).map(tagName => (
+                                                <span key={tagName} className="review-meta-pill">{tagName}</span>
                                             ))}
                                         </div>
+
+                                        {articleDetail.excerpt && (
+                                            <div className="review-excerpt rounded-lg p-3.5 mt-6">
+                                                <div className="text-[11px] font-semibold text-gray-400 mb-1">摘要</div>
+                                                <p className="text-[13px] leading-relaxed break-words whitespace-pre-wrap">
+                                                    {articleDetail.excerpt}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        <div className="review-prose mt-7">
+                                            <MarkdownPreview content={preparePreviewContent(articleDetail.article_content || '')} compact />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <aside className="w-full md:w-[280px] md:shrink-0 border-t md:border-t-0 md:border-l border-gray-200 bg-gray-50 p-5 flex flex-col gap-5 md:overflow-y-auto review-scroll">
+                                    {articleDetail.status === 3 ? (
+                                        <div>
+                                            <div className="text-xs font-semibold text-gray-500 mb-2.5">审核操作</div>
+                                            <div className="space-y-2">
+                                                <button
+                                                    onClick={() => handleStatusChange(articleDetail.article_id, 1)}
+                                                    className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors flex items-center justify-center gap-2"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 6 9 17l-5-5" />
+                                                    </svg>
+                                                    通过审核
+                                                </button>
+                                                <button
+                                                    onClick={() => handleStatusChange(articleDetail.article_id, 4)}
+                                                    className="w-full px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                                                >
+                                                    标记违规
+                                                </button>
+                                                <button
+                                                    onClick={() => articleReviewDeleteArticle(articleDetail.article_id)}
+                                                    className="w-full px-4 py-2 text-sm font-medium rounded-lg review-btn-ghost-danger focus:outline-none focus:ring-2 focus:ring-red-500 transition-colors flex items-center justify-center gap-1.5"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                    删除文章
+                                                </button>
+                                            </div>
+                                            <p className="text-[11px] text-gray-400 leading-relaxed mt-2.5">
+                                                通过后文章发布到前台；标记违规将下架文章；删除不可恢复。
+                                            </p>
+                                        </div>
                                     ) : (
-                                        <div className="text-center py-10">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
-                                            <p className="mt-2 text-gray-500">暂无媒体资源</p>
+                                        <div>
+                                            <div className="text-xs font-semibold text-gray-500 mb-2.5">审核操作</div>
+                                            <button
+                                                onClick={handleCloseDetail}
+                                                className="w-full px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
+                                            >
+                                                关闭
+                                            </button>
                                         </div>
                                     )}
-                                </div>
+
+                                    <div className="border-t border-gray-200 pt-4">
+                                        <div className="text-xs font-semibold text-gray-500 mb-3">文章信息</div>
+                                        <dl className="space-y-2.5 text-[13px]">
+                                            <div className="flex justify-between gap-3">
+                                                <dt className="text-gray-400 shrink-0">创建时间</dt>
+                                                <dd className="text-gray-700 text-right">
+                                                    {articleDetail.create_time ? String(articleDetail.create_time).replace('T', ' ').slice(0, 16) : '—'}
+                                                </dd>
+                                            </div>
+                                            <div className="flex justify-between gap-3">
+                                                <dt className="text-gray-400 shrink-0">分类</dt>
+                                                <dd className="text-gray-700 text-right truncate">{articleDetail.category || '—'}</dd>
+                                            </div>
+                                            <div className="flex justify-between gap-3">
+                                                <dt className="text-gray-400 shrink-0">标签</dt>
+                                                <dd className="text-gray-700 text-right break-words">{articleDetail.tag || '—'}</dd>
+                                            </div>
+                                            <div className="flex justify-between gap-3">
+                                                <dt className="text-gray-400 shrink-0">正文字数</dt>
+                                                <dd className="text-gray-700 text-right">{(articleDetail.article_content || '').length}</dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+
+                                    <div className="border-t border-gray-200 pt-4">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs font-semibold text-gray-500">附件</span>
+                                            <span className="review-meta-pill">{detailMedia.length}</span>
+                                        </div>
+                                        {detailMedia.length > 0 ? (
+                                            <div className="space-y-1">
+                                                {detailMedia.map((item, idx) => (
+                                                    <button
+                                                        key={idx}
+                                                        type="button"
+                                                        onClick={() => handleMediaClick(item)}
+                                                        className="w-full flex items-center gap-2.5 p-1.5 -mx-1.5 rounded-lg hover:bg-gray-100 transition-colors text-left"
+                                                    >
+                                                        {item.type === 'image' ? (
+                                                            <div className="review-attachment-thumb image overflow-hidden">
+                                                                <img
+                                                                    src={item.src}
+                                                                    alt={item.filename}
+                                                                    className="w-full h-full object-cover"
+                                                                    onError={(e) => {
+                                                                        e.target.onerror = null;
+                                                                        e.target.src = "/fallback-image.svg";
+                                                                    }}
+                                                                />
+                                                            </div>
+                                                        ) : (
+                                                            <div className={`review-attachment-thumb ${item.type}`}>
+                                                                {item.type === 'video' && (
+                                                                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                                                                    </svg>
+                                                                )}
+                                                                {item.type === 'audio' && (
+                                                                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                                                                    </svg>
+                                                                )}
+                                                                {item.type === 'archive' && (
+                                                                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                                                                    </svg>
+                                                                )}
+                                                                {item.type === 'document' && (
+                                                                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                                    </svg>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="text-xs font-medium text-gray-700 truncate">{item.filename}</div>
+                                                            <div className="text-[11px] text-gray-400">{MEDIA_TYPE_LABELS[item.type] || item.type}</div>
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-gray-400">暂无附件</p>
+                                        )}
+                                    </div>
+                                </aside>
                             </div>
                         ) : (
-                            <div className="flex flex-col justify-center items-center h-64">
+                            <div className="flex-1 flex flex-col justify-center items-center">
                                 <svg className="w-12 h-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                                 <p className="text-gray-500">无法加载文章详情</p>
                             </div>
                         )}
-
-                        <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end space-x-3">
-                            {articleDetail?.status === 3 && (
-                                <>
-                                    <button
-                                        onClick={() => handleStatusChange(articleDetail.article_id, 1)}
-                                        className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors flex items-center gap-2"
-                                    >
-                                        通过审核
-                                    </button>
-                                    <button
-                                        onClick={() => handleStatusChange(articleDetail.article_id, 4)}
-                                        className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-red-500 transition-colors flex items-center gap-2"
-                                    >
-                                        标记违规
-                                    </button>
-                                    <button
-                                        onClick={() => articleReviewDeleteArticle(articleDetail.article_id)}
-                                        className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 transition-colors flex items-center gap-2"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
-                                        删除文章
-                                    </button>
-                                </>
-                            )}
-
-                            {/*<button*/}
-                            {/*    onClick={handleCloseDetail}*/}
-                            {/*    className="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors"*/}
-                            {/*>*/}
-                            {/*    关闭*/}
-                            {/*</button>*/}
-                        </div>
                     </div>
                 </div>
                 </>
             )}
-            
+
             {showMediaPreview && selectedMedia && (
                 <MediaPreviewModal
                     mediaItem={selectedMedia}

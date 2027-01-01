@@ -46,9 +46,18 @@
 
     <!-- 根据文章id获取文章详情 -->
     <select id="selectArticleById" parameterType="string" resultType="xyz.lingview.dimstack.domain.Article">
-        SELECT *
-        FROM article
-        WHERE article_id = #{article_id}
+        SELECT a.*,
+            CASE
+                WHEN p.article_categories IS NULL THEN c.article_categories
+                ELSE CONCAT(p.article_categories, '/', c.article_categories)
+            END AS category,
+            (SELECT GROUP_CONCAT(DISTINCT atr.article_tag SEPARATOR ',')
+             FROM article_tag_relation atr
+             WHERE atr.article_id = a.article_id) AS tag
+        FROM article a
+        LEFT JOIN article_categories c ON a.category_id = c.id
+        LEFT JOIN article_categories p ON c.parent_id = p.id
+        WHERE a.article_id = #{article_id}
     </select>
 
     <!-- 根据文章id获取文章名 -->

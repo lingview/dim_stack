@@ -121,6 +121,7 @@
 }
 
 
+
 .toast-item {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -773,6 +774,121 @@
   color: #9ca3af !important;
 }
 
+
+/* 文章审核详情弹窗 */
+.review-excerpt {
+  background-color: #f9fafb;
+  color: #4b5563;
+}
+
+.dark .review-excerpt {
+  background-color: #111827;
+  color: #9ca3af;
+}
+
+.review-prose {
+  color: #374151;
+}
+
+.dark .review-prose {
+  color: #d1d5db;
+}
+
+.review-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background-color: #f3f4f6;
+  color: #4b5563;
+  font-size: 11px;
+}
+
+.dark .review-meta-pill {
+  background-color: #374151;
+  color: #d1d5db;
+}
+
+.review-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.review-status-published { background-color: #d1fae5; color: #047857; }
+.review-status-unpublished { background-color: #fef3c7; color: #b45309; }
+.review-status-pending { background-color: #dbeafe; color: #1d4ed8; }
+.review-status-deleted { background-color: #f3f4f6; color: #4b5563; }
+.review-status-violation { background-color: #fee2e2; color: #b91c1c; }
+
+.dark .review-status-published { background-color: rgba(4, 120, 87, 0.25); color: #6ee7b7; }
+.dark .review-status-unpublished { background-color: rgba(180, 83, 9, 0.25); color: #fcd34d; }
+.dark .review-status-pending { background-color: rgba(29, 78, 216, 0.3); color: #93c5fd; }
+.dark .review-status-deleted { background-color: #374151; color: #d1d5db; }
+.dark .review-status-violation { background-color: rgba(185, 28, 28, 0.3); color: #fca5a5; }
+
+.review-attachment-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.review-attachment-thumb.image { background-color: #dbeafe; color: #2563eb; }
+.review-attachment-thumb.video { background-color: #ede9fe; color: #7c3aed; }
+.review-attachment-thumb.audio { background-color: #d1fae5; color: #059669; }
+.review-attachment-thumb.archive { background-color: #ffedd5; color: #ea580c; }
+.review-attachment-thumb.document { background-color: #fee2e2; color: #dc2626; }
+
+.dark .review-attachment-thumb.image { background-color: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+.dark .review-attachment-thumb.video { background-color: rgba(124, 58, 237, 0.3); color: #c4b5fd; }
+.dark .review-attachment-thumb.audio { background-color: rgba(5, 150, 105, 0.3); color: #6ee7b7; }
+.dark .review-attachment-thumb.archive { background-color: rgba(234, 88, 12, 0.3); color: #fdba74; }
+.dark .review-attachment-thumb.document { background-color: rgba(220, 38, 38, 0.25); color: #fca5a5; }
+
+.review-btn-ghost-danger {
+  background-color: transparent;
+  color: #dc2626;
+}
+
+.review-btn-ghost-danger:hover {
+  color: #b91c1c;
+  background-color: #fef2f2;
+}
+
+.dark .review-btn-ghost-danger {
+  color: #f87171;
+}
+
+.dark .review-btn-ghost-danger:hover {
+  color: #fca5a5;
+  background-color: rgba(220, 38, 38, 0.15);
+}
+
+.review-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 163, 175, 0.45) transparent;
+}
+
+.review-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.review-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.45);
+  border-radius: 3px;
+}
+
+.review-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
 
 /* 通知区块 */
 .notification-tab {
