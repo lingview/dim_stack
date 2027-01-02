@@ -6,6 +6,7 @@ import { getConfig } from './utils/config.jsx'
 import MusicPlayer from './components/MusicPlayer';
 import AnnouncementModal from './components/AnnouncementModal';
 import { getPluginRoutes, subscribePluginRoutes } from './plugin/pluginRuntime.js';
+import { ExtensionSlot } from './components/ExtensionSlot.jsx';
 
 const importArticleReader = () => import('./components/ArticleReader')
 
@@ -105,6 +106,7 @@ function App() {
             </Suspense>
             {!isDashboardRoute && <MusicPlayer />}
             {!isDashboardRoute && <AnnouncementModal />}
+            <ExtensionSlot name="app:global" />
         </>
     )
 }

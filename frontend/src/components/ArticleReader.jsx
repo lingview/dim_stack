@@ -10,6 +10,7 @@ import CommentSection from './CommentSection.jsx';
 import TagSidebar from "./TagSidebar.jsx";
 import TableOfContents from './TableOfContents.jsx';
 import ScriptAwareHtml from './ScriptAwareHtml';
+import { ExtensionSlot } from './ExtensionSlot.jsx';
 
 export default function ArticleReader() {
     const { articleId } = useParams();
@@ -341,6 +342,7 @@ export default function ArticleReader() {
                                 <div className="w-full lg:w-1/2">
                                     <div className={article.article_cover ? "-mt-20 relative z-10" : ""}>
                                         <ArticlePreview article={article} />
+                                        <ExtensionSlot name="article:after-content" article={article} />
                                         {siteCommentEnabled && article.enable_comment === 1 && (
                                             <CommentSection articleAlias={article.alias} />
                                         )}
@@ -351,6 +353,7 @@ export default function ArticleReader() {
                                         <CategorySidebar />
                                         <TagSidebar />
                                         <RecommendedArticles />
+                                        <ExtensionSlot name="sidebar:widgets" page="article" />
                                     </div>
                                 </div>
                             </div>
@@ -402,6 +405,7 @@ export default function ArticleReader() {
                         )}
                         {footerCode && <ScriptAwareHtml html={footerCode} />}
                     </div>
+                    <ExtensionSlot name="footer:extra" page="article" />
                 </div>
             </footer>
         </div>

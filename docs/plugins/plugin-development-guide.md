@@ -476,6 +476,50 @@ export default {
 };
 ```
 
+### 4.2.1 宿主扩展点清单
+
+宿主通过 `<ExtensionSlot name="...">` 在页面固定位置提供了扩展点，插件用 `context.registerExtensionPoint(name, fn)` 注册组件，`fn(props)` 接收宿主传入的参数。所有扩展点都包了错误边界，单个插件异常只会导致该扩展点不渲染，不影响宿主页面；插件停用/卸载时自动移除。
+
+| 扩展点 | 位置 | 传入 props | 典型用途 |
+| --- | --- | --- | --- |
+| `app:global` | 全站根节点，所有页面常驻 | 无 | 全局悬浮窗/小部件；使用 fixed 定位并自行处理暗色与移动端，副作用在 `onTeardown` 释放 |
+| `header:actions` | 前台头部右侧工具区（搜索、主题、通知铃铛旁） | 无 | 头部图标入口，如私信气泡+未读角标 |
+| `header:user-menu` | 前台用户下拉菜单（桌面端与移动端菜单各渲染一次） | `{ username, closeMenu }` | 用户菜单里的插件入口，如“我的私信”；点击后调用 `closeMenu()` |
+| `notification:panel` | 前台小铃铛下拉面板内、系统通知列表上方 | `{ closePanel }` | 向通知面板插入插件通知区块（如私信未读会话） |
+| `notification:count` | 前台小铃铛内部（不渲染任何可见 UI） | `{ onCount }` | 上报插件未读数，铃铛角标显示“系统未读 + 插件未读”；数据变化时调用 `onCount(n)`，组件卸载/`onTeardown` 时调用 `onCount(0)` |
+| `dashboard:header:actions` | 后台顶栏右侧（主题切换按钮左侧） | 无 | 管理员快捷工具、待办徽标 |
+| `dashboard:widgets:create` | 后台仪表盘挂件区 | 无 | 仪表盘卡片挂件 |
+| `plugin:settings:create` | 插件设置面板 | 无 | 插件配置界面 |
+| `article:after-content` | 文章页中栏，正文之后、评论区之前 | `{ article }` | 文章相关推荐、评分、分享、版权声明等 |
+| `sidebar:widgets` | 首页与文章页右侧栏底部（桌面端显示） | `{ page }`，`page` 为 `'home'` 或 `'article'` | 热门榜、公告、插件小组件 |
+| `home:hero:after` | 首页 Hero 横幅与文章列表之间 | 无 | 首页横幅/公告条 |
+| `comments:editor:extra` | 前台评论区输入框下方 | `{ articleAlias, content, setContent }` | 评论表情、快捷短语、辅助输入 |
+| `auth:login:extra` | 登录表单下方 | 无 | 第三方登录、登录页提示 |
+| `auth:register:extra` | 注册表单下方 | 无 | 注册协议、额外入口 |
+| `editor:toolbar` | 后台 Markdown 编辑器顶栏右侧 | `{ content, title, setContent, setTitle, insertText }` | 编辑器扩展按钮（AI 辅助、内容检查等），`insertText(text)` 可在光标处插入 |
+| `footer:extra` | 首页与文章页页脚底部 | `{ page }`，`page` 为 `'home'` 或 `'article'` | 页脚额外链接、徽标 |
+
+示例：
+
+```javascript
+export default {
+    setup(context) {
+        context.registerExtensionPoint('header:actions', () =>
+            React.createElement('button', { className: 'my-header-entry' }, '入口'));
+
+        context.registerExtensionPoint('notification:panel', ({ closePanel }) =>
+            React.createElement('div', { className: 'my-notice-section' },
+                React.createElement('button', { onClick: closePanel }, '查看私信')));
+
+        context.registerExtensionPoint('article:after-content', ({ article }) =>
+            React.createElement('div', { className: 'my-article-widget' }, `文章: ${article.article_name}`));
+
+        context.registerExtensionPoint('editor:toolbar', ({ insertText }) =>
+            React.createElement('button', { onClick: () => insertText('【插入内容】') }, '插入'));
+    },
+};
+```
+
 ### 4.3 共享 React
 
 宿主通过 Import Map 提供 `react`、`react-dom`、`react-router-dom`。插件的入口模块必须这样引入：

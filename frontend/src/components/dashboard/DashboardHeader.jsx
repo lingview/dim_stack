@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {getConfig} from "../../utils/config.jsx";
 import ThemeToggle from "../ThemeToggle.jsx";
+import { ExtensionSlot } from "../ExtensionSlot.jsx";
 
 export default function DashboardHeader({ onToggleSidebar, sidebarOpen, username, avatar, onLogout }) {
     const navigate = useNavigate()
@@ -52,6 +53,7 @@ export default function DashboardHeader({ onToggleSidebar, sidebarOpen, username
                 </div>
 
                 <div className="flex items-center space-x-4">
+                    <ExtensionSlot name="dashboard:header:actions" />
                     <ThemeToggle />
 
                     {/*<div className="relative hidden sm:block">*/}

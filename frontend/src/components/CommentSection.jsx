@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import apiClient from '../utils/axios';
 import { getConfig } from '../utils/config';
 import { showToast } from '../utils/toastManager.jsx';
+import { ExtensionSlot } from './ExtensionSlot.jsx';
 
 const CommentSection = ({ articleAlias }) => {
   const [comments, setComments] = useState([]);
@@ -432,6 +433,12 @@ const CommentSection = ({ articleAlias }) => {
             </button>
           </div>
         </div>
+        <ExtensionSlot
+          name="comments:editor:extra"
+          articleAlias={articleAlias}
+          content={newComment}
+          setContent={setNewComment}
+        />
         <div className="text-xs text-gray-500 mt-1 text-right">
           Enter发送，Shift+Enter换行
         </div>

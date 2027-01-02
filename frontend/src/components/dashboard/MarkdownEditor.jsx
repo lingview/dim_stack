@@ -11,6 +11,7 @@ import { isSafeUrl, detectExternalMedia, generateMediaMarkdown } from '../../uti
 import { detectTextFormats, detectContextFormats, determineFormatAction } from '../../utils/formatDetectionUtils';
 import apiClient from '../../utils/axios';
 import { getConfig } from '../../utils/config';
+import { ExtensionSlot } from '../ExtensionSlot.jsx';
 
 class HistoryManager {
     constructor() {
@@ -1129,6 +1130,14 @@ ${cleanText}
                 </div>
                 <div className="flex items-center space-x-2">
                     {uploading && <div className="text-sm text-blue-600">文件上传中...</div>}
+                    <ExtensionSlot
+                        name="editor:toolbar"
+                        content={content}
+                        title={title}
+                        setContent={setContent}
+                        setTitle={setTitle}
+                        insertText={(text) => insertAtCursor(text)}
+                    />
                     {/*<div className="flex items-center space-x-1 text-sm text-gray-500">*/}
                     {/*    <span>Ctrl+Z 撤销</span>*/}
                     {/*    <span>|</span>*/}

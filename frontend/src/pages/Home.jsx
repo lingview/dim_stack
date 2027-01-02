@@ -7,6 +7,7 @@ import CategorySidebar from '../components/CategorySidebar';
 import TagSidebar from '../components/TagSidebar';
 import RecommendedArticles from '../components/RecommendedArticles';
 import ScriptAwareHtml from '../components/ScriptAwareHtml';
+import { ExtensionSlot } from '../components/ExtensionSlot.jsx';
 
 import apiClient from '../utils/axios';
 
@@ -111,6 +112,7 @@ export default function Home() {
 
             <div className="grow" style={{ paddingTop: '64px' }}>
                 <Hero />
+                <ExtensionSlot name="home:hero:after" />
 
                 <main className="max-w-310 mx-auto px-4 py-8">
                     <div className="flex flex-col lg:flex-row gap-6">
@@ -124,6 +126,7 @@ export default function Home() {
                                 />
                                 <TagSidebar selectedTag={tagName} />
                                 <RecommendedArticles />
+                                <ExtensionSlot name="sidebar:widgets" page="home" />
                             </div>
                         </div>
                     </div>
@@ -160,6 +163,7 @@ export default function Home() {
                         )}
                         {footerCode && <ScriptAwareHtml html={footerCode} />}
                     </div>
+                    <ExtensionSlot name="footer:extra" page="home" />
                 </div>
             </footer>
         </div>

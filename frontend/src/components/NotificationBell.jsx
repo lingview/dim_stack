@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import apiClient from '../utils/axios.jsx';
 import { mapNotification, subscribeNotifications } from '../utils/notificationStream.js';
+import { ExtensionSlot } from './ExtensionSlot.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -18,6 +19,7 @@ export default function NotificationBell() {
     const [loading, setLoading] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
+    const [extraUnreadCount, setExtraUnreadCount] = useState(0);
     const containerRef = useRef(null);
     const openRef = useRef(open);
     const tabRef = useRef(tab);
@@ -179,8 +181,16 @@ export default function NotificationBell() {
         fetchUnreadCount();
     };
 
+    const totalUnreadCount = unreadCount + extraUnreadCount;
+
     return (
         <div ref={containerRef} className="relative">
+            <ExtensionSlot
+                name="notification:count"
+                onCount={(count) => setExtraUnreadCount(
+                    typeof count === 'number' && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0
+                )}
+            />
             <button
                 onClick={toggleOpen}
                 className="relative p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-all duration-200"
@@ -191,9 +201,9 @@ export default function NotificationBell() {
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
-                {unreadCount > 0 && (
+                {totalUnreadCount > 0 && (
                     <span className="absolute top-0.5 right-0 min-w-[14px] h-3.5 px-1 rounded-full bg-blue-500 text-white text-[9px] leading-[14px] font-medium text-center">
-                        {unreadCount > 99 ? '99+' : unreadCount}
+                        {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
                     </span>
                 )}
             </button>
@@ -218,6 +228,8 @@ export default function NotificationBell() {
                             ))}
                         </div>
                     </div>
+
+                    <ExtensionSlot name="notification:panel" closePanel={() => setOpen(false)} />
 
                     <div className="px-2 pb-2 h-[360px] max-h-[calc(100vh-100px)] overflow-y-auto hide-scrollbar">
                         {loading && items.length === 0 ? (

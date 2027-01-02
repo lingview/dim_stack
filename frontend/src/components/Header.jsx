@@ -1,6 +1,7 @@
 import ThemeToggle from './ThemeToggle'
 import Search from './Search'
 import NotificationBell from './NotificationBell'
+import { ExtensionSlot } from './ExtensionSlot.jsx'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useState, useEffect, useRef } from 'react'
 import { LogIn } from 'lucide-react'
@@ -336,6 +337,7 @@ export default function Header() {
                         <Search />
                         <ThemeToggle />
                         {isLoggedIn && <NotificationBell />}
+                        <ExtensionSlot name="header:actions" />
 
                         <button
                             className="md:hidden relative z-50 p-2 rounded hover:bg-gray-100 transition-colors duration-200"
@@ -394,6 +396,11 @@ export default function Header() {
                                     >
                                         进入控制台
                                     </button>
+                                    <ExtensionSlot
+                                        name="header:user-menu"
+                                        username={username}
+                                        closeMenu={() => setIsUserMenuOpen(false)}
+                                    />
                                     <button
                                         onClick={handleLogout}
                                         className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 border-t border-gray-100"
@@ -496,6 +503,11 @@ export default function Header() {
                                     >
                                         进入控制台
                                     </button>
+                                    <ExtensionSlot
+                                        name="header:user-menu"
+                                        username={username}
+                                        closeMenu={closeMobileMenu}
+                                    />
                                     <button
                                         onClick={handleLogout}
                                         className="w-full py-3 px-2 text-left text-red-600 hover:text-red-700 hover:bg-red-50 font-medium transition-all duration-200 rounded-lg mobile-menu-link-logout"

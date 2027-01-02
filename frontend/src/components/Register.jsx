@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import apiClient from '../utils/axios'
 import Header from './Header'
 import ScriptAwareHtml from './ScriptAwareHtml'
+import { ExtensionSlot } from './ExtensionSlot.jsx'
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -453,6 +454,8 @@ export default function Register() {
                   </button>
                 </div>
               </form>
+
+              <ExtensionSlot name="auth:register:extra" />
 
               <div className="mt-6">
                 <div className="relative">
